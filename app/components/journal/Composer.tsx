@@ -31,11 +31,15 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 export const MESSAGE_MAX_LENGTH = 5000;
 const INPUT_MIN_HEIGHT = 40;
-const INPUT_MAX_HEIGHT = 140;
+// Grow with the content up to ~35% of the screen (but at least ~6 lines),
+// then scroll inside the input.
+const INPUT_MAX_HEIGHT_RATIO = 0.35;
+const INPUT_MAX_HEIGHT_FLOOR = 140;
 
 interface Props {
   editing: ParsedJournalEntry | null;
@@ -47,10 +51,14 @@ interface Props {
 export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
   const C = useTheme();
   const s = makeStyles(C);
+  const { height: windowHeight } = useWindowDimensions();
+  const inputMaxHeight = Math.max(
+    INPUT_MAX_HEIGHT_FLOOR,
+    Math.round(windowHeight * INPUT_MAX_HEIGHT_RATIO),
+  );
   const inputRef = useRef<TextInput>(null);
 
   const [text, setText] = useState("");
-  const [inputHeight, setInputHeight] = useState(INPUT_MIN_HEIGHT);
   const [attachments, setAttachments] = useState<JournalAttachment[]>([]);
   const [photoUri, setPhotoUri] = useState<string | null>(null); // legacy photo when editing
   const [sending, setSending] = useState(false);
@@ -90,7 +98,6 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
 
   const reset = () => {
     setText("");
-    setInputHeight(INPUT_MIN_HEIGHT);
     setAttachments([]);
     setPhotoUri(null);
     freshIds.current.clear();
@@ -268,62 +275,68 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
         </ScrollView>
       ) : null}
 
-      <View style={s.bar}>
+      <View style={s.pill}>
         <Pressable
-          style={s.roundBtn}
+          style={({ pressed }) => [s.roundBtn, pressed && s.pressed]}
           onPress={openMenu}
           accessibilityRole="button"
           accessibilityLabel="Attach photos or videos"
           disabled={sending}
+          hitSlop={4}
         >
-          <Ionicons name="add" size={22} color={C.accentText} />
+          <Ionicons name="add" size={24} color={C.iconPrimary} />
         </Pressable>
         <TextInput
           ref={inputRef}
-          style={[
-            s.input,
-            { height: text.length === 0 ? INPUT_MIN_HEIGHT : inputHeight },
-            isRecording && s.inputRecording,
-          ]}
+          style={[s.input, { maxHeight: inputMaxHeight }, isRecording && s.inputRecording]}
           value={text}
           onChangeText={setText}
-          onContentSizeChange={({ nativeEvent }) => {
-            setInputHeight(Math.min(
-              INPUT_MAX_HEIGHT,
-              Math.max(INPUT_MIN_HEIGHT, Math.ceil(nativeEvent.contentSize.height) + 2),
-            ));
-          }}
           placeholder={isRecording ? "Listening…" : "Message yourself…"}
-          placeholderTextColor={C.textQuaternary}
+          placeholderTextColor={C.textPlaceholder}
           multiline
+          scrollEnabled
+          textAlignVertical="top"
           maxLength={MESSAGE_MAX_LENGTH}
           editable={!isRecording && !sending}
         />
+        <Pressable
+          style={({ pressed }) => [
+            s.roundBtn,
+            isRecording && s.recordingBtn,
+            pressed && s.pressed,
+          ]}
+          onPress={toggleRecording}
+          disabled={sending}
+          accessibilityRole="button"
+          accessibilityLabel={isRecording ? "Stop dictation" : "Dictate"}
+          hitSlop={4}
+        >
+          <Ionicons
+            name={isRecording ? "stop" : "mic-outline"}
+            size={isRecording ? 18 : 22}
+            color={isRecording ? C.textInverse : C.iconPrimary}
+          />
+        </Pressable>
         {sending ? (
           <View style={[s.roundBtn, s.sendBtn]} accessibilityLabel="Saving message" accessibilityRole="progressbar">
-            <ActivityIndicator size="small" color={C.accentForeground} />
+            <ActivityIndicator size="small" color={C.textInverse} />
           </View>
-        ) : canSend && !isRecording ? (
-          <Pressable
-            style={[s.roundBtn, s.sendBtn]}
-            onPress={send}
-            accessibilityRole="button"
-            accessibilityLabel={editing ? "Save message" : "Send message"}
-          >
-            <Ionicons name={editing ? "checkmark" : "arrow-up"} size={20} color={C.textInverse} />
-          </Pressable>
         ) : (
           <Pressable
-            style={[s.roundBtn, isRecording && s.sendBtn]}
-            onPress={toggleRecording}
+            style={({ pressed }) => [
+              s.roundBtn,
+              s.sendBtn,
+              (!canSend || isRecording) && s.sendBtnDisabled,
+              pressed && s.pressed,
+            ]}
+            onPress={send}
+            disabled={!canSend || isRecording}
             accessibilityRole="button"
-            accessibilityLabel={isRecording ? "Stop dictation" : "Dictate"}
+            accessibilityLabel={editing ? "Save message" : "Send message"}
+            accessibilityState={{ disabled: !canSend || isRecording }}
+            hitSlop={4}
           >
-            <Ionicons
-              name={isRecording ? "stop" : "mic-outline"}
-              size={20}
-              color={isRecording ? C.textInverse : C.accentText}
-            />
+            <Ionicons name={editing ? "checkmark" : "arrow-up"} size={20} color={C.textInverse} />
           </Pressable>
         )}
       </View>
@@ -355,9 +368,6 @@ function makeStyles(C: ReturnType<typeof useTheme>) {
       paddingHorizontal: 12,
       paddingTop: 8,
       paddingBottom: 8,
-      backgroundColor: C.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: C.divider,
       gap: 8,
     },
     editBanner: {
@@ -406,33 +416,43 @@ function makeStyles(C: ReturnType<typeof useTheme>) {
       justifyContent: "center",
       backgroundColor: "rgba(0,0,0,0.7)",
     },
-    bar: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+    pill: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      gap: 6,
+      padding: 6,
+      borderRadius: 26,
+      backgroundColor: C.cardBg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.cardBorder,
+      shadowColor: "#000",
+      shadowOpacity: 0.08,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 3,
+    },
     roundBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
+      width: INPUT_MIN_HEIGHT,
+      height: INPUT_MIN_HEIGHT,
+      borderRadius: INPUT_MIN_HEIGHT / 2,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: C.accentBg,
-      borderWidth: 1,
-      borderColor: C.accentBorder,
+      backgroundColor: C.inputBg,
     },
-    sendBtn: { backgroundColor: C.accent, borderColor: C.accent },
+    pressed: { opacity: 0.6 },
+    recordingBtn: { backgroundColor: C.accent },
+    sendBtn: { backgroundColor: C.accent },
+    sendBtnDisabled: { opacity: 0.35 },
     input: {
       flex: 1,
       minHeight: INPUT_MIN_HEIGHT,
-      maxHeight: INPUT_MAX_HEIGHT,
-      borderRadius: 19,
-      paddingHorizontal: 14,
-      paddingTop: 9,
-      paddingBottom: 9,
-      fontSize: 15,
+      paddingHorizontal: 6,
+      paddingTop: 10,
+      paddingBottom: 10,
+      fontSize: 17,
       lineHeight: 20,
       color: C.textPrimary,
-      backgroundColor: C.inputBg,
-      borderWidth: 1,
-      borderColor: C.inputBorder,
     },
-    inputRecording: { borderColor: C.accentBorder, opacity: 0.8 },
+    inputRecording: { opacity: 0.7 },
   });
 }
