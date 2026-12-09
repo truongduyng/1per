@@ -319,7 +319,7 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
         </Pressable>
         {sending ? (
           <View style={[s.roundBtn, s.sendBtn]} accessibilityLabel="Saving message" accessibilityRole="progressbar">
-            <ActivityIndicator size="small" color={C.cardBg} />
+            <ActivityIndicator size="small" color={C.textInverse} />
           </View>
         ) : (
           <Pressable
@@ -336,7 +336,7 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
             accessibilityState={{ disabled: !canSend || isRecording }}
             hitSlop={4}
           >
-            <Ionicons name={editing ? "checkmark" : "arrow-up"} size={20} color={C.cardBg} />
+            <Ionicons name={editing ? "checkmark" : "arrow-up"} size={20} color={C.textInverse} />
           </Pressable>
         )}
       </View>
@@ -441,8 +441,8 @@ function makeStyles(C: ReturnType<typeof useTheme>) {
     },
     pressed: { opacity: 0.6 },
     recordingBtn: { backgroundColor: C.accent },
-    sendBtn: { backgroundColor: C.textPrimary },
-    sendBtnDisabled: { opacity: 0.25 },
+    sendBtn: { backgroundColor: C.accent },
+    sendBtnDisabled: { opacity: 0.35 },
     input: {
       flex: 1,
       minHeight: INPUT_MIN_HEIGHT,
