@@ -31,11 +31,15 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 
 export const MESSAGE_MAX_LENGTH = 5000;
 const INPUT_MIN_HEIGHT = 40;
-const INPUT_MAX_HEIGHT = 140;
+// Grow with the content up to ~35% of the screen (but at least ~6 lines),
+// then scroll inside the input.
+const INPUT_MAX_HEIGHT_RATIO = 0.35;
+const INPUT_MAX_HEIGHT_FLOOR = 140;
 
 interface Props {
   editing: ParsedJournalEntry | null;
@@ -47,10 +51,14 @@ interface Props {
 export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
   const C = useTheme();
   const s = makeStyles(C);
+  const { height: windowHeight } = useWindowDimensions();
+  const inputMaxHeight = Math.max(
+    INPUT_MAX_HEIGHT_FLOOR,
+    Math.round(windowHeight * INPUT_MAX_HEIGHT_RATIO),
+  );
   const inputRef = useRef<TextInput>(null);
 
   const [text, setText] = useState("");
-  const [inputHeight, setInputHeight] = useState(INPUT_MIN_HEIGHT);
   const [attachments, setAttachments] = useState<JournalAttachment[]>([]);
   const [photoUri, setPhotoUri] = useState<string | null>(null); // legacy photo when editing
   const [sending, setSending] = useState(false);
@@ -90,7 +98,6 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
 
   const reset = () => {
     setText("");
-    setInputHeight(INPUT_MIN_HEIGHT);
     setAttachments([]);
     setPhotoUri(null);
     freshIds.current.clear();
@@ -282,20 +289,16 @@ export function Composer({ editing, onCancelEdit, onSent, knownTags }: Props) {
           ref={inputRef}
           style={[
             s.input,
-            { height: text.length === 0 ? INPUT_MIN_HEIGHT : inputHeight },
+            { maxHeight: inputMaxHeight },
             isRecording && s.inputRecording,
           ]}
           value={text}
           onChangeText={setText}
-          onContentSizeChange={({ nativeEvent }) => {
-            setInputHeight(Math.min(
-              INPUT_MAX_HEIGHT,
-              Math.max(INPUT_MIN_HEIGHT, Math.ceil(nativeEvent.contentSize.height) + 2),
-            ));
-          }}
           placeholder={isRecording ? "Listening…" : "Message yourself…"}
           placeholderTextColor={C.textQuaternary}
           multiline
+          scrollEnabled
+          textAlignVertical="top"
           maxLength={MESSAGE_MAX_LENGTH}
           editable={!isRecording && !sending}
         />
@@ -421,7 +424,6 @@ function makeStyles(C: ReturnType<typeof useTheme>) {
     input: {
       flex: 1,
       minHeight: INPUT_MIN_HEIGHT,
-      maxHeight: INPUT_MAX_HEIGHT,
       borderRadius: 19,
       paddingHorizontal: 14,
       paddingTop: 9,
