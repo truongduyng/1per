@@ -1,6 +1,6 @@
 BUMP ?= patch
 
-.PHONY: dev prebuild build submit bump worker-dev worker-deploy worker-migrate worker-migrate-local
+.PHONY: dev prebuild build submit submit-review bump worker-dev worker-deploy worker-migrate worker-migrate-local
 
 dev:
 	cd app && npm run ios
@@ -14,10 +14,14 @@ build:
 submit:
 	cd app && npm run submit
 
+submit-review:
+	cd app && npm run submit-review
+
 bump:
 	cd app && npm run bump-version $(BUMP)
 	$(MAKE) build
 	$(MAKE) submit
+	$(MAKE) submit-review
 
 worker-dev:
 	cd worker && npm run dev

@@ -1,7 +1,7 @@
 {
   "name": "kadoze",
   "main": "expo-router/entry",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -11,6 +11,7 @@
     "bump-version": "node ./scripts/bump-version.js",
     "build": "eas build --platform ios --profile production --local --non-interactive",
     "submit": "eas submit --platform ios --profile production --non-interactive --path $(ls -t build-*.ipa | head -1)",
+    "submit-review": "fastlane ios submit_review",
     "postinstall": "patch-package"
   },
   "dependencies": {

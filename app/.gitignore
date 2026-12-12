@@ -51,3 +51,8 @@ instant-rules.md
 
 build-*
 .env
+
+# fastlane generated output
+fastlane/report.xml
+fastlane/README.md
+fastlane/screenshots

@@ -32,7 +32,7 @@ npm run db:migrate         # apply D1 migrations remote  |  make worker-migrate
 npm run db:migrate:local   # apply D1 migrations local   |  make worker-migrate-local
 ```
 
-Release: `make bump` (optionally `BUMP=minor|major`) bumps the version, builds, and submits.
+Release: `make bump` (optionally `BUMP=minor|major`) bumps the version, builds, uploads the build (EAS submit), then `make submit-review` (fastlane lane in `app/fastlane/Fastfile`) creates the App Store version, sets "What's New" from `app/fastlane/release_notes.txt` (en-US) and submits for review with automatic release. Update `release_notes.txt` before each release. App Store Connect API credentials live in the gitignored `app/fastlane/.env` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`).
 
 There is no test suite configured.
 

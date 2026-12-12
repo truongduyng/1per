@@ -1,0 +1,35 @@
+# Creates the App Store version for the current app.json version, sets "What's New"
+# from fastlane/release_notes.txt, attaches the uploaded build and submits for review.
+# Credentials come from fastlane/.env (gitignored): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH.
+require "json"
+
+default_platform(:ios)
+
+platform :ios do
+  lane :submit_review do
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: File.expand_path(ENV.fetch("ASC_KEY_PATH"))
+    )
+
+    version = JSON.parse(File.read("../app.json")).dig("expo", "version")
+    notes = File.read("release_notes.txt").strip
+    UI.user_error!("fastlane/release_notes.txt is empty") if notes.empty?
+
+    deliver(
+      app_identifier: "app.kadoze.yikudo",
+      app_version: version,
+      release_notes: { "en-US" => notes },
+      metadata_path: "./metadata",
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      skip_app_version_update: false,
+      submit_for_review: true,
+      automatic_release: true,
+      force: true,
+      run_precheck_before_submit: false,
+      submission_information: { add_id_info_uses_idfa: false }
+    )
+  end
+end

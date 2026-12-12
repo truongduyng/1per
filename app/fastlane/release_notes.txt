@@ -1,0 +1,1 @@
+Writing longer journal entries is now smoother — the message box grows with your text so you can see everything you write. Plus small fixes and polish.
